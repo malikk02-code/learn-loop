@@ -31,6 +31,15 @@ data class Idea(
     val path: String
 )
 
+data class GraphNode(
+    val path: String,
+    val title: String,
+    val type: String,
+    val content: String
+)
+
+data class GraphEdge(val source: String, val target: String)
+
 class VaultRepository(private val context: Context) {
     private val preferences = context.getSharedPreferences("learnloop", Context.MODE_PRIVATE)
     private val internalRoot = File(context.filesDir, "LearnLoop")
@@ -175,6 +184,110 @@ dibuat: ${LocalDate.now()}
             DocumentFile.fromTreeUri(context, uri) ?: return emptyList(),
             ""
         )
+    }
+
+    fun searchMarkdown(query: String, type: String = "Semua"): List<MarkdownFile> {
+        val needle = query.trim().removePrefix("#").lowercase(Locale.ROOT)
+        if (needle.isBlank()) return emptyList()
+        return allMarkdownFiles()
+            .filter { type == "Semua" || nodeType(it.path, it.content) == type }
+            .filter { file ->
+                val tags = frontmatterValue(file.content, "tags").orEmpty()
+                listOf(file.name, file.path, file.content, tags)
+                    .any { needle in it.lowercase(Locale.ROOT) }
+            }
+            .sortedByDescending { it.path }
+            .take(100)
+    }
+
+    fun graphSnapshot(): Pair<List<GraphNode>, List<GraphEdge>> {
+        val includedDirectories = setOf(
+            "entri", "pertanyaan", "pernyataan", "misi", "skill-tree", "tujuan", "harian"
+        )
+        val files = allMarkdownFiles().filter {
+            it.path.substringBefore('/') in includedDirectories
+        }.takeLast(160)
+        val nodes = files.map { file ->
+            GraphNode(
+                path = file.path,
+                title = Regex("(?m)^# (.+)$").find(file.content)?.groupValues?.get(1)
+                    ?: file.name.removeSuffix(".md"),
+                type = nodeType(file.path, file.content),
+                content = file.content
+            )
+        }
+        val pathByReference = mutableMapOf<String, String>()
+        nodes.forEach { node ->
+            val withoutExtension = node.path.removeSuffix(".md")
+            listOf(
+                withoutExtension,
+                node.path.substringAfterLast('/').removeSuffix(".md"),
+                frontmatterValue(node.content, "id")
+            ).filterNotNull().forEach { reference ->
+                pathByReference[reference.lowercase(Locale.ROOT)] = node.path
+            }
+        }
+        val edges = buildSet {
+            nodes.forEach { source ->
+                Regex("\\[\\[([^\\]]+)]]").findAll(source.content).forEach { match ->
+                    val targetReference = match.groupValues[1]
+                        .substringBefore('|')
+                        .substringBefore('#')
+                        .trim()
+                        .removeSuffix(".md")
+                        .lowercase(Locale.ROOT)
+                    pathByReference[targetReference]?.let { target ->
+                        if (source.path != target) add(GraphEdge(source.path, target))
+                    }
+                }
+            }
+        }
+        return nodes to edges.toList()
+    }
+
+    fun markdownFile(path: String): MarkdownFile? =
+        allMarkdownFiles().firstOrNull { it.path == path }
+
+    fun saveTags(path: String, rawTags: String) {
+        val content = read(path) ?: error("Catatan tidak ditemukan.")
+        val tags = rawTags.split(',')
+            .map { it.trim().removePrefix("#").lowercase(Locale.ROOT) }
+            .map { it.replace(Regex("[^a-z0-9_-]"), "") }
+            .filter { it.isNotBlank() }
+            .distinct()
+        val line = if (tags.isEmpty()) "" else "tags: [${tags.joinToString(", ") { "\"$it\"" }}]"
+        val existing = Regex("(?m)^tags:\\s*.*$")
+        val updated = if (existing.containsMatchIn(content)) {
+            existing.replace(content, line)
+        } else {
+            val frontmatter = Regex("(?s)\\A---\\r?\\n.*?\\r?\\n---").find(content)
+            when {
+                line.isEmpty() -> content
+                frontmatter == null -> "---\n$line\n---\n\n$content"
+                else -> content.replaceRange(frontmatter.range.last, frontmatter.range.last, "\n$line")
+            }
+        }
+        write(path, updated)
+    }
+
+    fun connectMarkdown(sourcePath: String, targetPath: String) {
+        require(sourcePath != targetPath) { "Pilih dua catatan yang berbeda." }
+        val source = read(sourcePath) ?: error("Catatan sumber tidak ditemukan.")
+        val target = read(targetPath) ?: error("Catatan tujuan tidak ditemukan.")
+        val link = "[[${targetPath.removeSuffix(".md")}]]"
+        if (link in source) return
+
+        val sectionPattern = Regex("(?ms)^## Tautan terkait\\s*\\n(.*?)(?=\\n## |\\z)")
+        val section = sectionPattern.find(source)
+        val updated = if (section == null) {
+            "${source.trimEnd()}\n\n## Tautan terkait\n- $link\n"
+        } else {
+            source.replaceRange(
+                section.range,
+                "## Tautan terkait\n${section.groupValues[1].trimEnd()}\n- $link\n"
+            )
+        }
+        write(sourcePath, updated)
     }
 
     fun writeWeeklyReview(): MarkdownFile {
@@ -795,6 +908,21 @@ Pelajari satu hal kecil dan tuliskan dengan kata-katamu sendiri.
     private fun frontmatterValue(content: String, key: String): String? =
         Regex("(?m)^${Regex.escape(key)}:\\s*\"?([^\"\\n]+)\"?\\s*$")
             .find(content)?.groupValues?.get(1)?.trim()
+
+    private fun nodeType(path: String, content: String): String {
+        val fromFrontmatter = frontmatterValue(content, "tipe")
+        val type = fromFrontmatter ?: when (path.substringBefore('/')) {
+            "entri" -> "entri"
+            "pertanyaan" -> "pertanyaan"
+            "pernyataan" -> "pernyataan"
+            "misi" -> "misi"
+            "skill-tree" -> "skill-node"
+            "tujuan" -> "tujuan"
+            "harian" -> "checkpoint"
+            else -> "lainnya"
+        }
+        return type.replaceFirstChar { it.uppercase() }
+    }
 
     private fun sectionBody(content: String, heading: String): String {
         val match = Regex("(?ms)^## ${Regex.escape(heading)}\\s*\\n(.*?)(?=\\n## |\\z)")

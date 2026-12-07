@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -379,29 +380,56 @@ private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: ()
     var type by remember { mutableStateOf("pertanyaan") }
     var showDialog by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("pertanyaan") }
+    var panel by remember { mutableStateOf("Catatan") }
+    var preview by remember { mutableStateOf<MarkdownFile?>(null) }
     val ideas = remember(refresh, filter) { repository.ideas(filter) }
     PageColumn(title = "Ide") {
         Text("Simpan hal yang belum jelas dan hal yang mulai kamu yakini.")
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (filter == "pertanyaan") Button(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
-            else OutlinedButton(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
-            if (filter == "pernyataan") Button(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
-            else OutlinedButton(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
+            listOf("Catatan", "Grafik", "Cari").forEach { option ->
+                if (panel == option) Button(onClick = { panel = option }) { Text(option) }
+                else OutlinedButton(onClick = { panel = option }) { Text(option) }
+            }
         }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = {
-            type = filter
-            showDialog = true
-        }) { Text(if (filter == "pertanyaan") "+ Pertanyaan" else "+ Pernyataan") }
-        if (ideas.isEmpty()) Text("Belum ada catatan. Mulai dari satu hal kecil.")
-        ideas.forEach { idea ->
-            Spacer(Modifier.height(8.dp))
-            Card {
-                Column(Modifier.padding(16.dp)) {
-                    Text(idea.title, style = MaterialTheme.typography.titleMedium)
-                    Text("${idea.id} · ${idea.status}")
-                    if (idea.body.isNotBlank()) Text(idea.body)
+        when (panel) {
+            "Grafik" -> MarkdownGraphScreen(
+                repository = repository,
+                refresh = refresh,
+                onChanged = onChanged
+            )
+            "Cari" -> MarkdownSearchScreen(
+                repository = repository,
+                refresh = refresh,
+                onOpen = { preview = it }
+            )
+            else -> {
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (filter == "pertanyaan") Button(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
+                    else OutlinedButton(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
+                    if (filter == "pernyataan") Button(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
+                    else OutlinedButton(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = {
+                    type = filter
+                    showDialog = true
+                }) { Text(if (filter == "pertanyaan") "+ Pertanyaan" else "+ Pernyataan") }
+                if (ideas.isEmpty()) Text("Belum ada catatan. Mulai dari satu hal kecil.")
+                ideas.forEach { idea ->
+                    Spacer(Modifier.height(8.dp))
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            preview = repository.markdownFile(idea.path)
+                        }
+                    ) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(idea.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${idea.id} · ${idea.status}")
+                            if (idea.body.isNotBlank()) Text(idea.body)
+                        }
+                    }
                 }
             }
         }
@@ -412,6 +440,16 @@ private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: ()
             showDialog = false
             onChanged()
         })
+    }
+    preview?.let { file ->
+        MarkdownPreviewDialog(
+            file = file,
+            onDismiss = { preview = null },
+            onSaveTags = { tags ->
+                repository.saveTags(file.path, tags)
+                onChanged()
+            }
+        )
     }
 }
 
