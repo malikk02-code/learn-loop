@@ -7,6 +7,8 @@ import androidx.documentfile.provider.DocumentFile
 import java.io.File
 import java.text.Normalizer
 import java.time.LocalDate
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.time.temporal.ChronoUnit
 import java.util.Locale
@@ -16,6 +18,7 @@ data class MarkdownFile(val name: String, val path: String, val content: String)
 data class Achievement(
     val title: String,
     val date: String,
+    val time: String,
     val session: String,
     val category: String,
     val body: String,
@@ -394,12 +397,14 @@ $openQuestions
         val safeTitle = title.trim().replace(Regex("\\s+"), " ")
         val slug = slugify(safeTitle).ifBlank { "pencapaian" }
         val path = "entri/$date-$session-${nextNumber.toString().padStart(2, '0')}-$slug.md"
+        val time = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))
         val durationLine = duration.toIntOrNull()?.let { "durasi_menit: $it\n" } ?: ""
         write(
             path,
             """---
 tipe: entri
 tanggal: $date
+waktu: $time
 sesi: $session
 checkpoint: "[[checkpoint-$session]]"
 kategori: $category
@@ -432,6 +437,7 @@ $body
             Achievement(
                 title = title,
                 date = frontmatterValue(file.content, "tanggal") ?: "",
+                time = frontmatterValue(file.content, "waktu") ?: "",
                 session = frontmatterValue(file.content, "sesi") ?: "",
                 category = frontmatterValue(file.content, "kategori") ?: "lainnya",
                 body = sectionBody(file.content, "Apa yang aku lakukan/dapat"),

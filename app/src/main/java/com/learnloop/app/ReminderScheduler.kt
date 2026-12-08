@@ -95,16 +95,18 @@ class CheckpointReminderReceiver : BroadcastReceiver() {
         ) return
 
         val manager = context.getSystemService(android.app.NotificationManager::class.java)
-        val channelId = "learnloop_checkpoints"
+        val channelId = "learnloop_session_alerts"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
             manager.getNotificationChannel(channelId) == null
         ) {
             manager.createNotificationChannel(
                 android.app.NotificationChannel(
                     channelId,
-                    "Pengingat LearnLoop",
-                    android.app.NotificationManager.IMPORTANCE_DEFAULT
-                )
+                    "Pengingat sesi LearnLoop",
+                    android.app.NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Pengingat refleksi saat sesi pagi, siang, dan malam berakhir."
+                }
             )
         }
 
@@ -118,14 +120,14 @@ class CheckpointReminderReceiver : BroadcastReceiver() {
         val message = if (session == null) {
             "Apa satu hal kecil yang membuatmu lebih baik hari ini?"
         } else {
-            "Sesi $session selesai. Catat pencapaianmu, atau pilih “Belum ada”."
+            "Apa yang sudah kamu lakukan di sesi $session? Catat pencapaianmu."
         }
         val openApp = PendingIntent.getActivity(
             context,
             id.hashCode(),
             Intent(context, MainActivity::class.java)
-                .putExtra(EXTRA_ID, session)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                .putExtra(EXTRA_ID, id)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val notification = NotificationCompat.Builder(context, channelId)
@@ -133,7 +135,11 @@ class CheckpointReminderReceiver : BroadcastReceiver() {
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setContentIntent(openApp)
+            .addAction(android.R.drawable.ic_input_add, "Catat sekarang", openApp)
             .setAutoCancel(true)
             .build()
 

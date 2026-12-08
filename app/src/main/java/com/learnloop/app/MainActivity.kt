@@ -57,28 +57,57 @@ import java.util.Locale
 
 private val sessions = listOf("pagi", "siang", "malam")
 private val categories = listOf("belajar", "kesehatan", "kebiasaan", "proyek", "sosial", "lainnya")
-private val tabs = listOf("Beranda", "Sesi", "Skill", "Ide", "Riwayat")
+private val tabs = listOf("Beranda", "Ide")
 private val LocalOpenSettings = staticCompositionLocalOf<() -> Unit> { {} }
 
 class MainActivity : ComponentActivity() {
+    private val pendingReminderSession = mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingReminderSession.value = intent.getStringExtra(CheckpointReminderReceiver.EXTRA_ID)
         val repository = VaultRepository(applicationContext)
         ReminderScheduler(applicationContext).scheduleAll()
         setContent {
             LearnLoopTheme {
-                LearnLoopApp(repository, intent.getStringExtra(CheckpointReminderReceiver.EXTRA_ID))
+                LearnLoopApp(
+                    repository = repository,
+                    reminderSession = pendingReminderSession.value,
+                onReminderHandled = {
+                    pendingReminderSession.value = null
+                    intent.removeExtra(CheckpointReminderReceiver.EXTRA_ID)
+                }
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        pendingReminderSession.value = intent.getStringExtra(CheckpointReminderReceiver.EXTRA_ID)
     }
 }
 
 @Composable
-private fun LearnLoopApp(repository: VaultRepository, reminderSession: String?) {
+private fun LearnLoopApp(
+    repository: VaultRepository,
+    reminderSession: String?,
+    onReminderHandled: () -> Unit
+) {
     val context = LocalContext.current
     var goal by remember { mutableStateOf(repository.goal()) }
-    var selectedTab by remember { mutableStateOf(if (reminderSession != null) "Catat" else tabs.first()) }
+    var selectedTab by remember { mutableStateOf(tabs.first()) }
+    var selectedSession by remember {
+        mutableStateOf(reminderSession?.takeIf { it in sessions } ?: currentSession())
+    }
     var refresh by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reminderSession) {
+        if (reminderSession != null) {
+            selectedTab = "Beranda"
+            if (reminderSession in sessions) selectedSession = reminderSession
+        }
+    }
     val notificationPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -118,53 +147,67 @@ private fun LearnLoopApp(repository: VaultRepository, reminderSession: String?) 
         return
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar {
-                tabs.forEachIndexed { index, label ->
-                    val destination = when (label) {
-                        "Sesi" -> "Catat"
-                        "Riwayat" -> "Jejak"
-                        else -> label
+    LearnLoopTheme(session = selectedSession.takeIf { selectedTab == "Beranda" }) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ) {
+                    tabs.forEach { label ->
+                        NavigationBarItem(
+                            selected = selectedTab == label,
+                            onClick = { selectedTab = label },
+                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.secondary,
+                                selectedTextColor = MaterialTheme.colorScheme.secondary,
+                                indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                            icon = {
+                                Text(
+                                    if (label == "Beranda") "⌂" else "◎",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            },
+                            label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+                        )
                     }
-                    NavigationBarItem(
-                        selected = selectedTab == destination,
-                        onClick = { selectedTab = destination },
-                        icon = {
-                            Text(
-                                listOf("⌂", "◷", "⑂", "◎", "▦")[index],
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        },
-                        label = { Text(label, style = MaterialTheme.typography.labelSmall) }
-                    )
                 }
             }
-        }
-    ) { padding ->
-        Surface(
-            modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
-            color = MaterialTheme.colorScheme.background
-        ) {
-            CompositionLocalProvider(LocalOpenSettings provides { selectedTab = "Atur" }) {
-                when (selectedTab) {
-                    "Beranda" -> HomeScreen(repository, goal, refresh, onNavigate = { selectedTab = it })
-                    "Catat" -> CheckpointScreen(repository, refresh, onChanged = { refresh++ })
-                    "Skill" -> SkillScreen(repository, refresh, onChanged = { refresh++ })
-                    "Ide" -> IdeasScreen(repository, refresh, onChanged = { refresh++ })
-                    "Jejak" -> HistoryScreen(repository, refresh)
-                    else -> SettingsScreen(
-                        repository = repository,
-                        onChooseVault = { treePicker.launch(null) },
-                        onRequestNotifications = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        },
-                        refresh = refresh,
-                        onChanged = { refresh++ }
-                    )
+        ) { padding ->
+            Surface(
+                modifier = Modifier.fillMaxSize().padding(padding).statusBarsPadding(),
+                color = MaterialTheme.colorScheme.background
+            ) {
+                CompositionLocalProvider(LocalOpenSettings provides { selectedTab = "Atur" }) {
+                    when (selectedTab) {
+                        "Beranda" -> HomeScreen(
+                            repository = repository,
+                            goal = goal,
+                            refresh = refresh,
+                            selectedSession = selectedSession,
+                            reminderSession = reminderSession,
+                            onSessionSelected = { selectedSession = it },
+                            onReminderHandled = onReminderHandled,
+                            onChanged = { refresh++ }
+                        )
+                        "Ide" -> IdeasScreen(repository, refresh, onChanged = { refresh++ })
+                        else -> SettingsScreen(
+                            repository = repository,
+                            onChooseVault = { treePicker.launch(null) },
+                            onRequestNotifications = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                            },
+                            refresh = refresh,
+                            onChanged = { refresh++ },
+                            onBack = { selectedTab = "Beranda" }
+                        )
+                    }
                 }
             }
         }
@@ -209,164 +252,287 @@ private fun HomeScreen(
     repository: VaultRepository,
     goal: String,
     refresh: Int,
-    onNavigate: (String) -> Unit
+    selectedSession: String,
+    reminderSession: String?,
+    onSessionSelected: (String) -> Unit,
+    onReminderHandled: () -> Unit,
+    onChanged: () -> Unit
 ) {
     val date = LocalDate.now().toString()
-    val recommendation = remember(refresh) { repository.missionRecommendation() }
-    val mission = recommendation?.mission
     val streak = remember(refresh) { repository.streak() }
-    val checkpointStatuses = remember(refresh, date) {
-        sessions.associateWith { repository.checkpointStatus(date, it) }
+    val selectedEntries = remember(refresh, date, selectedSession) {
+        repository.entries().filter { it.date == date && it.session == selectedSession }
     }
-    val todayEntries = remember(refresh, date) {
-        repository.entries().filter { it.date == date }
+    val previousSessions = remember(refresh, date, selectedSession) {
+        repository.entries()
+            .filter { it.date < date && it.session == selectedSession }
+            .groupBy { it.date }
+            .toSortedMap(compareByDescending { it })
+            .entries
+            .take(5)
     }
-    val completedCheckpoints = checkpointStatuses.values.count { it in setOf("selesai", "kosong") }
-    PageColumn(title = "LearnLoop") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                LocalDate.now().format(
-                    DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale("id", "ID"))
-                ),
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Surface(
-                shape = androidx.compose.foundation.shape.CircleShape,
-                color = MaterialTheme.colorScheme.surfaceVariant
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text("🔥", style = MaterialTheme.typography.labelSmall)
-                    Text(
-                        "$streak ${if (streak == 1) "hari" else "hari"}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+    var entrySession by remember { mutableStateOf<String?>(null) }
+    var showReminder by remember(reminderSession) { mutableStateOf(reminderSession != null) }
+    val sessionBoundaryReminder = reminderSession in sessions
+    val reminderTarget = reminderSession?.takeIf { it in sessions } ?: selectedSession
+    val todayLabel = LocalDate.now().format(
+        DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale("id", "ID"))
+    )
+    PageColumn(
+        title = "LearnLoop",
+        eyebrow = todayLabel,
+        subtitle = "Tujuan: $goal",
+        badge = "🔥  $streak ${if (streak == 1) "hari" else "hari"}"
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            sessions.forEach { session ->
+                val selected = session == selectedSession
+                val icon = when (session) {
+                    "pagi" -> "☀"
+                    "siang" -> "☁"
+                    else -> "☾"
                 }
-            }
-        }
-        NotebookCard {
-            Column(Modifier.padding(18.dp)) {
-                Text("Tujuan belajarmu", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(goal, style = MaterialTheme.typography.titleLarge)
-                Text("Sedikit demi sedikit, tetap bergerak.")
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Lanjutkan di sesi berikutnya", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-            Text("Misi mikro", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
-        }
-        NotebookCard {
-            Column(Modifier.padding(18.dp)) {
-                if (mission == null) {
-                    Text("Semua misi contoh selesai. Kamu bisa terus mencatat hal baru.")
+                val label = when (session) {
+                    "pagi" -> "Pagi"
+                    "siang" -> "Siang"
+                    else -> "Malam"
+                }
+                if (selected) {
+                    Button(
+                        onClick = { onSessionSelected(session) },
+                        modifier = Modifier.weight(1f),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text("$icon  $label", maxLines = 1)
+                    }
                 } else {
-                    Text(
-                        "REKOMENDASI OFFLINE",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    val missionId = frontmatterValue(mission.content, "id")
-                    Text(
-                        listOfNotNull(
-                            missionId,
-                            "${frontmatterValue(mission.content, "durasi_menit") ?: "5"} menit"
-                        ).joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                    Text(missionTitle(mission.content))
-                    Text(
-                        recommendation?.reason.orEmpty(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { onNavigate("Skill") }) { Text("Mulai misi") }
+                    OutlinedButton(
+                        onClick = { onSessionSelected(session) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("$icon  $label", maxLines = 1)
+                    }
                 }
             }
         }
+
+        NotebookCard {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        "Refleksi sesi ${sessionDisplayName(selectedSession)} · ${sessionRange(selectedSession)}",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+                Text(
+                    "Apa yang sudah kamu lakukan hari ini?",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+                Button(
+                    onClick = { entrySession = selectedSession },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("+  Tambah pencapaian")
+                }
+            }
+        }
+
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Checkpoint hari ini", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             Text(
-                "$completedCheckpoints / 3 selesai",
-                style = MaterialTheme.typography.labelMedium,
+                "Hari ini — Sesi ${sessionDisplayName(selectedSession)}",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "${selectedEntries.size} pencapaian",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        sessions.forEach { session ->
-            val status = checkpointStatuses[session]
-            val enabled = repository.isSessionActive(session)
-            val active = enabled && session == currentSession()
-            val sessionEntries = todayEntries.filter { it.session == session }
-            NotebookCard(
-                modifier = Modifier.fillMaxWidth().clickable { onNavigate("Catat") }
-            ) {
+        if (selectedEntries.isEmpty()) {
+            NotebookCard {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    Modifier.fillMaxWidth().padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
+                    Text("Belum ada pencapaian di sesi ini.")
+                    OutlinedButton(
+                        onClick = {
+                            repository.markCheckpointEmpty(selectedSession)
+                            onChanged()
+                        }
+                    ) {
+                        Text("Belum ada — catat sesi")
+                    }
+                }
+            }
+        } else {
+            selectedEntries.forEach { entry ->
+                NotebookCard {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "${sessionDisplayName(session)} · ${sessionRange(session)}",
-                                style = MaterialTheme.typography.titleMedium
+                                entry.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (entry.time.isNotBlank()) {
+                                Text(
+                                    entry.time.replace(':', '.'),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            color = MaterialTheme.colorScheme.secondaryContainer
+                        ) {
                             Text(
-                                when {
-                                    status == "selesai" -> "Pencapaian tersimpan"
-                                    status == "kosong" -> "Belum ada pencapaian — tidak apa-apa."
-                                    active -> "Ketuk untuk catat pencapaian"
-                                    else -> "Pengingat ${repository.consistentTime().replace(':', '.')}"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                entry.category.replaceFirstChar { it.uppercase() },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
-                        Text(
-                            when {
-                                status == "selesai" || status == "kosong" -> "Selesai"
-                                !enabled -> "Nonaktif"
-                                active -> "Berlangsung"
-                                else -> "Terjadwal"
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = when {
-                                status == "selesai" || status == "kosong" || active ->
-                                    MaterialTheme.colorScheme.secondary
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
+                        if (entry.body.isNotBlank()) {
+                            Text(entry.body, style = MaterialTheme.typography.bodySmall)
+                        }
                     }
-                    if (sessionEntries.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            sessionEntries.forEach { entry ->
-                                Surface(
-                                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surfaceContainer
-                                ) {
-                                    Text(
-                                        entry.title,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+                }
+            }
+        }
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Riwayat Sesi ${sessionDisplayName(selectedSession)}",
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                "${sessionDisplayName(selectedSession)} saja",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+        if (previousSessions.isEmpty()) {
+            Text(
+                "Riwayat sesi sebelumnya akan muncul di sini.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        } else {
+            previousSessions.forEach { (entryDate, dayEntries) ->
+                val parsedDate = runCatching { LocalDate.parse(entryDate) }.getOrNull()
+                val dateLabel = when (parsedDate) {
+                    LocalDate.now().minusDays(1) -> "Kemarin"
+                    null -> entryDate
+                    else -> parsedDate.format(
+                        DateTimeFormatter.ofPattern("EEEE, d MMM", Locale("id", "ID"))
+                    )
+                }
+                NotebookCard {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "$dateLabel · ${sessionDisplayName(selectedSession)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        dayEntries.forEach { entry ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    entry.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    entry.category.replaceFirstChar { it.uppercase() },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    entrySession?.let { session ->
+        AchievementDialog(
+            session = session,
+            onDismiss = { entrySession = null },
+            onSave = { title, body, category, duration ->
+                repository.saveAchievement(session, title, body, category, duration)
+                entrySession = null
+                onChanged()
+            }
+        )
+    }
+    if (showReminder && reminderSession != null) {
+        AlertDialog(
+            onDismissRequest = {
+                showReminder = false
+                onReminderHandled()
+            },
+            title = {
+                Text(
+                    if (sessionBoundaryReminder) {
+                        "Sesi ${sessionDisplayName(reminderTarget)} selesai"
+                    } else {
+                        "Waktunya refleksi"
+                    }
+                )
+            },
+            text = {
+                Text(
+                    if (sessionBoundaryReminder) {
+                        "Apa yang sudah kamu lakukan di sesi ini?"
+                    } else {
+                        "Apa satu hal kecil yang membuatmu lebih baik hari ini?"
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showReminder = false
+                    entrySession = reminderTarget
+                    onReminderHandled()
+                }) {
+                    Text("Tambah pencapaian")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    repository.markCheckpointEmpty(reminderTarget)
+                    showReminder = false
+                    onReminderHandled()
+                    onChanged()
+                }) {
+                    Text("Belum ada")
+                }
+            }
+        )
     }
 }
 
@@ -377,13 +543,35 @@ private fun CheckpointScreen(
     onChanged: () -> Unit
 ) {
     var entrySession by remember { mutableStateOf<String?>(null) }
+    var selectedSession by remember { mutableStateOf(currentSession()) }
     val today = LocalDate.now().toString()
-    PageColumn(title = "Checkpoint") {
-        Text(
-            "Titik refleksi, bukan blok belajar. Catat hal kecil yang membuatmu lebih baik.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        sessions.forEach { session ->
+    PageColumn(
+        title = "Checkpoint",
+        eyebrow = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMM yyyy", Locale("id", "ID"))),
+        subtitle = "Titik refleksi, bukan blok belajar."
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            sessions.forEach { session ->
+                val selected = session == selectedSession
+                if (selected) {
+                    Button(
+                        onClick = { selectedSession = session },
+                        modifier = Modifier.weight(1f),
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
+                        Text(sessionDisplayName(session))
+                    }
+                } else {
+                    OutlinedButton(onClick = { selectedSession = session }, modifier = Modifier.weight(1f)) {
+                        Text(sessionDisplayName(session))
+                    }
+                }
+            }
+        }
+        sessions.filter { it == selectedSession }.forEach { session ->
             val active = repository.isSessionActive(session)
             val status = remember(refresh, session) { repository.checkpointStatus(today, session) }
             val sessionEntries = remember(refresh, session) {
@@ -474,35 +662,67 @@ private fun AchievementDialog(
 private fun SkillScreen(repository: VaultRepository, refresh: Int, onChanged: () -> Unit) {
     val missions = remember(refresh) { repository.missions() }
     val nodes = remember(refresh) { repository.skillNodes() }
-    PageColumn(title = "Skill Tree") {
-        Text("Tujuan: ${repository.goal()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            "${nodes.count { frontmatterValue(it.content, "status") != "terkunci" }} dari ${nodes.size} level terbuka · Misi mikro 2–10 menit",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+    PageColumn(title = "Skill Tree", eyebrow = "Tujuan: ${repository.goal()}",
+        subtitle = "Misi mikro 2–10 menit") {
+        Text("${nodes.count { frontmatterValue(it.content, "status") != "terkunci" }} dari ${nodes.size} level terbuka",
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         nodes.forEach { node ->
-            Spacer(Modifier.height(8.dp))
             NotebookCard {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val level = frontmatterValue(node.content, "level") ?: "?"
                     val status = frontmatterValue(node.content, "status") ?: "terbuka"
-                    Text("Level $level · ${missionTitle(node.content)}", style = MaterialTheme.typography.titleLarge)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Level $level: ${missionTitle(node.content)}", modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleMedium)
+                        Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            color = if (status == "selesai") MaterialTheme.colorScheme.secondaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainer) {
+                            Text(when (status) { "terkunci" -> "Terkunci"; "selesai" -> "Selesai"; else -> "Terbuka" },
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                     Text(
                         when (status) {
                             "terkunci" -> "Terkunci — selesaikan tiga misi mikro untuk membukanya."
-                            "selesai" -> "Selesai"
-                            else -> "Terbuka"
-                        }
+                            "selesai" -> "Fondasi yang sudah kamu bangun."
+                            else -> "Pilih satu langkah kecil untuk dilanjutkan."
+                        }, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    val linkedMissions = missions.filter { node.content.contains(it.name.removeSuffix(".md")) }
+                    if (linkedMissions.isNotEmpty()) {
+                        Text("MISI MIKRO", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.secondary)
+                        linkedMissions.forEach { mission ->
+                            val done = frontmatterStatus(mission.content) == "selesai"
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(if (done) "✓" else "○", color = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.padding(end = 10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(missionTitle(mission.content), style = MaterialTheme.typography.bodyMedium)
+                                    Text("${frontmatterValue(mission.content, "durasi_menit") ?: "5"} menit",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (!done && status != "terkunci") {
+                                    TextButton(onClick = {
+                                        repository.completeMission(mission.path)
+                                        onChanged()
+                                    }) { Text("Selesai") }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
-        missions.forEach { mission ->
+        val unassignedMissions = missions.filter { mission -> nodes.none { it.content.contains(mission.name.removeSuffix(".md")) } }
+        unassignedMissions.forEach { mission ->
             val done = frontmatterStatus(mission.content) == "selesai"
-            Spacer(Modifier.height(8.dp))
             NotebookCard {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(missionTitle(mission.content), style = MaterialTheme.typography.titleMedium)
                     Text("${frontmatterValue(mission.content, "durasi_menit") ?: "5"} menit · ${if (done) "Selesai" else "Belum selesai"}")
                     if (!done) {
@@ -522,24 +742,23 @@ private fun SkillScreen(repository: VaultRepository, refresh: Int, onChanged: ()
 private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: () -> Unit) {
     var type by remember { mutableStateOf("pertanyaan") }
     var showDialog by remember { mutableStateOf(false) }
-    var filter by remember { mutableStateOf("pertanyaan") }
-    var panel by remember { mutableStateOf("Catatan") }
+    var panel by remember { mutableStateOf("Split") }
     var preview by remember { mutableStateOf<MarkdownFile?>(null) }
-    val ideas = remember(refresh, filter) { repository.ideas(filter) }
-    PageColumn(title = "Ide") {
-        Text("Simpan hal yang belum jelas dan hal yang mulai kamu yakini.")
+    val questions = remember(refresh) { repository.ideas("pertanyaan") }
+    val statements = remember(refresh) { repository.ideas("pernyataan") }
+    PageColumn(title = "Panel Ide", subtitle = "Simpan pertanyaan dan hal yang mulai kamu yakini.") {
         Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            listOf("Catatan", "Grafik", "Cari", "Flashcard").forEach { option ->
+            listOf("Split", "Graph", "Cari", "Flashcard").forEach { option ->
                 if (panel == option) Button(onClick = { panel = option }) { Text(option) }
                 else OutlinedButton(onClick = { panel = option }) { Text(option) }
             }
         }
         when (panel) {
-            "Grafik" -> MarkdownGraphScreen(
+            "Graph" -> MarkdownGraphScreen(
                 repository = repository,
                 refresh = refresh,
                 onChanged = onChanged
@@ -551,32 +770,16 @@ private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: ()
             )
             "Flashcard" -> FlashcardScreen(repository, refresh)
             else -> {
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (filter == "pertanyaan") Button(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
-                    else OutlinedButton(onClick = { filter = "pertanyaan" }) { Text("Pertanyaan") }
-                    if (filter == "pernyataan") Button(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
-                    else OutlinedButton(onClick = { filter = "pernyataan" }) { Text("Pernyataan") }
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = {
-                    type = filter
-                    showDialog = true
-                }) { Text(if (filter == "pertanyaan") "+ Pertanyaan" else "+ Pernyataan") }
-                if (ideas.isEmpty()) Text("Belum ada catatan. Mulai dari satu hal kecil.")
-                ideas.forEach { idea ->
-                    Spacer(Modifier.height(8.dp))
-                    NotebookCard(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            preview = repository.markdownFile(idea.path)
-                        }
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(idea.title, style = MaterialTheme.typography.titleMedium)
-                            Text("${idea.id} · ${idea.status}")
-                            if (idea.body.isNotBlank()) Text(idea.body)
-                        }
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+                    IdeaCollection("Pernyataan", "S", statements.map { it.id to it.title }, statements.map { it.id to it.status }, statements.map { it.id to it.body },
+                        "Belum ada pernyataan.", modifier = Modifier.weight(1f),
+                        onAdd = { type = "pernyataan"; showDialog = true },
+                        onOpen = { id -> preview = repository.markdownFile(statements.first { it.id == id }.path) })
+                    IdeaCollection("Pertanyaan", "Q", questions.map { it.id to it.title }, questions.map { it.id to it.status }, questions.map { it.id to it.body },
+                        "Belum ada pertanyaan.", modifier = Modifier.weight(1f),
+                        onAdd = { type = "pertanyaan"; showDialog = true },
+                        onOpen = { id -> preview = repository.markdownFile(questions.first { it.id == id }.path) })
                 }
             }
         }
@@ -601,6 +804,60 @@ private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: ()
                 onChanged()
             }
         )
+    }
+}
+
+@Composable
+private fun IdeaCollection(
+    title: String,
+    marker: String,
+    titles: List<Pair<String, String>>,
+    statuses: List<Pair<String, String>>,
+    bodies: List<Pair<String, String>>,
+    emptyMessage: String,
+    modifier: Modifier = Modifier,
+    onAdd: () -> Unit,
+    onOpen: (String) -> Unit
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title.uppercase(), style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("($marker)", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary)
+            }
+            TextButton(onClick = onAdd, contentPadding = androidx.compose.foundation.layout.PaddingValues(4.dp)) {
+                Text("+", style = MaterialTheme.typography.titleMedium)
+            }
+        }
+        if (titles.isEmpty()) {
+            NotebookCard {
+                Text(emptyMessage, modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            titles.forEach { (id, text) ->
+                val status = statuses.firstOrNull { it.first == id }?.second.orEmpty()
+                val body = bodies.firstOrNull { it.first == id }?.second.orEmpty()
+                NotebookCard(modifier = Modifier.fillMaxWidth().clickable { onOpen(id) }) {
+                    Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(id, style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary)
+                            Spacer(Modifier.weight(1f))
+                            Text(status.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(text, style = MaterialTheme.typography.titleSmall)
+                        if (body.isNotBlank()) Text(body, style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2,
+                            overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -732,24 +989,51 @@ private fun HistoryScreen(repository: VaultRepository, refresh: Int) {
     val stats = remember(refresh) { repository.summaryStats() }
     val entries = remember(refresh) { repository.entries() }
     var generatedReview by remember { mutableStateOf<String?>(null) }
-    PageColumn(title = "Riwayat") {
+    val today = LocalDate.now()
+    val monday = today.with(java.time.temporal.WeekFields.ISO.dayOfWeek(), 1)
+    val thisWeekEntries = entries.filter { entry ->
+        runCatching { LocalDate.parse(entry.date) }.getOrNull()?.let { it >= monday && it <= today } == true
+    }
+    val weekNumber = today.get(java.time.temporal.WeekFields.ISO.weekOfWeekBasedYear())
+    PageColumn(
+        title = "Riwayat",
+        eyebrow = "Review Mingguan · ${today.get(java.time.temporal.WeekFields.ISO.weekBasedYear())}-W${weekNumber.toString().padStart(2, '0')}",
+        subtitle = "Streak aktif ${repository.streak()} hari · ${today.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale("id", "ID")))}"
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            HistoryMetric("Checkpoint", "${stats["checkpoints"] ?: 0}", Modifier.weight(1f))
+            HistoryMetric("Pencapaian", "${stats["entries"] ?: 0}", Modifier.weight(1f))
+            HistoryMetric("Misi selesai", "${stats["missions"] ?: 0}", Modifier.weight(1f))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Pencapaian per kategori", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Minggu ini", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         NotebookCard {
-            Column(Modifier.padding(16.dp)) {
-                Text("Ringkasan", style = MaterialTheme.typography.titleMedium)
-                Text("Checkpoint tercatat: ${stats["checkpoints"] ?: 0}")
-                Text("Total pencapaian: ${stats["entries"] ?: 0}")
-                Text("Misi mikro selesai: ${stats["missions"] ?: 0}")
-                Text("Streak checkpoint: ${repository.streak()} hari")
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                categories.forEach { category ->
+                    val count = thisWeekEntries.count { it.category == category }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(category.replaceFirstChar { it.uppercase() }, modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium)
+                        Text(count.toString(), style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.secondary)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = {
-            generatedReview = repository.writeWeeklyReview().path
-        }) {
-            Text("Buat review mingguan Markdown")
+        NotebookCard {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Satu hal paling berkembang minggu ini", style = MaterialTheme.typography.titleSmall)
+                Text("Lihat kembali catatan kecil yang sudah kamu kumpulkan.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = { generatedReview = repository.writeWeeklyReview().path }) {
+                    Text("Buat review mingguan")
+                }
+                generatedReview?.let { Text("Review tersimpan: $it", style = MaterialTheme.typography.bodySmall) }
+            }
         }
-        generatedReview?.let { Text("Review tersimpan: $it") }
-        Spacer(Modifier.height(12.dp))
         Text("Pencapaian terbaru", style = MaterialTheme.typography.titleMedium)
         if (entries.isEmpty()) Text("Pencapaianmu akan muncul di sini.")
         entries.take(50).forEach { entry ->
@@ -766,12 +1050,25 @@ private fun HistoryScreen(repository: VaultRepository, refresh: Int) {
 }
 
 @Composable
+private fun HistoryMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    NotebookCard(modifier = modifier) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(value, style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
+}
+
+@Composable
 private fun SettingsScreen(
     repository: VaultRepository,
     onChooseVault: () -> Unit,
     onRequestNotifications: () -> Unit,
     refresh: Int,
-    onChanged: () -> Unit
+    onChanged: () -> Unit,
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
     var time by remember { mutableStateOf(repository.consistentTime()) }
@@ -806,6 +1103,7 @@ private fun SettingsScreen(
         exportedFile = null
     }
     PageColumn(title = "Pengaturan") {
+        OutlinedButton(onClick = onBack) { Text("← Kembali ke beranda") }
         Text("Jam pengingat konsisten")
         OutlinedTextField(
             value = time,
@@ -889,18 +1187,42 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun PageColumn(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun PageColumn(
+    title: String,
+    eyebrow: String? = null,
+    subtitle: String? = null,
+    badge: String? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (eyebrow != null || badge != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        eyebrow?.let {
+                            Text(it, modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        badge?.let {
+                            Surface(shape = androidx.compose.foundation.shape.CircleShape,
+                                color = MaterialTheme.colorScheme.surfaceVariant) {
+                                Text(it, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                Text(title, style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface)
+                subtitle?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             if (title != "Pengaturan") {
                 androidx.compose.material3.IconButton(onClick = LocalOpenSettings.current) {
                     Text("⚙", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

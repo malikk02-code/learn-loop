@@ -94,6 +94,67 @@ private val LearnLoopDarkColors = darkColorScheme(
     surfaceContainerHighest = Color(0xFF353532)
 )
 
+private val LearnLoopAfternoonColors = LearnLoopColors.copy(
+    primary = Color(0xFF006A63),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF99EFE5),
+    onPrimaryContainer = Color(0xFF006F67),
+    secondary = Color(0xFF903F00),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFADDCE),
+    onSecondaryContainer = Color(0xFF564338),
+    inversePrimary = Color(0xFF80D5CB)
+)
+
+private val LearnLoopAfternoonDarkColors = LearnLoopDarkColors.copy(
+    primary = Color(0xFF80D5CB),
+    onPrimary = Color(0xFF003733),
+    primaryContainer = Color(0xFF007068),
+    onPrimaryContainer = Color(0xFF9AF0E5),
+    secondary = Color(0xFFFFB68E),
+    onSecondary = Color(0xFF532200),
+    secondaryContainer = Color(0xFF9B4500),
+    onSecondaryContainer = Color(0xFFFFF1EB),
+    inversePrimary = Color(0xFF006A63)
+)
+
+private val LearnLoopNightSessionColors = darkColorScheme(
+    primary = Color(0xFFF59E0B),
+    onPrimary = Color(0xFF161A22),
+    primaryContainer = Color(0xFFFBBF24),
+    onPrimaryContainer = Color(0xFF161A22),
+    secondary = Color(0xFFA5B4FC),
+    onSecondary = Color(0xFF161A22),
+    secondaryContainer = Color(0xFF282E4A),
+    onSecondaryContainer = Color(0xFFC7D2FE),
+    tertiary = Color(0xFF80D5CB),
+    onTertiary = Color(0xFF003733),
+    tertiaryContainer = Color(0xFF007068),
+    onTertiaryContainer = Color(0xFF9AF0E5),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+    background = Color(0xFF161A22),
+    onBackground = Color(0xFFF4F5F7),
+    surface = Color(0xFF161A22),
+    onSurface = Color(0xFFF4F5F7),
+    surfaceVariant = Color(0xFF282E4A),
+    onSurfaceVariant = Color(0xFFA1A9B8),
+    outline = Color(0xFF647084),
+    outlineVariant = Color(0xFF2E3648),
+    inverseSurface = Color(0xFFF4F5F7),
+    inverseOnSurface = Color(0xFF202632),
+    inversePrimary = Color(0xFFB45309),
+    surfaceDim = Color(0xFF161A22),
+    surfaceBright = Color(0xFF353D4C),
+    surfaceContainerLowest = Color(0xFF202632),
+    surfaceContainerLow = Color(0xFF1C222D),
+    surfaceContainer = Color(0xFF202632),
+    surfaceContainerHigh = Color(0xFF252D3A),
+    surfaceContainerHighest = Color(0xFF2E3648)
+)
+
 private val LearnLoopTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = FontFamily.Serif,
@@ -199,9 +260,18 @@ private val LearnLoopShapes = Shapes(
 )
 
 @Composable
-internal fun LearnLoopTheme(content: @Composable () -> Unit) {
+internal fun LearnLoopTheme(
+    session: String? = null,
+    content: @Composable () -> Unit
+) {
+    val useSystemDarkTheme = isSystemInDarkTheme()
+    val colorScheme = when (session) {
+        "malam" -> LearnLoopNightSessionColors
+        "siang" -> if (useSystemDarkTheme) LearnLoopAfternoonDarkColors else LearnLoopAfternoonColors
+        else -> if (useSystemDarkTheme) LearnLoopDarkColors else LearnLoopColors
+    }
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) LearnLoopDarkColors else LearnLoopColors,
+        colorScheme = colorScheme,
         typography = LearnLoopTypography,
         shapes = LearnLoopShapes,
         content = content
