@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ide &amp; Graph — LearnLoop</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#0F766E',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'light-primary': '#903F00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#B45309',
+        'light-on-primary-container': '#FFF1EB',
+        'light-secondary': '#006A63',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#99EFE5',
+        'light-on-secondary-container': '#006F67',
+        'light-tertiary': '#005998',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#0072C0',
+        'light-on-tertiary-container': '#EEF3FF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FCF9F4',
+        'light-on-background': '#1C1C19',
+        'light-surface': '#FCF9F4',
+        'light-surface-dim': '#DCDAD5',
+        'light-surface-bright': '#FCF9F4',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F6F3EE',
+        'light-surface-container': '#F0EDE9',
+        'light-surface-container-high': '#EBE8E3',
+        'light-surface-container-highest': '#E5E2DD',
+        'light-on-surface': '#1C1C19',
+        'light-surface-variant': '#FADDCE',
+        'light-on-surface-variant': '#564338',
+        'light-outline': '#897267',
+        'light-outline-variant': '#DDC1B3',
+        'light-inverse-surface': '#31302D',
+        'light-inverse-on-surface': '#F3F0EB',
+        'light-inverse-primary': '#FFB68E',
+        'dark-primary': '#FFB68E',
+        'dark-on-primary': '#532200',
+        'dark-primary-container': '#B45309',
+        'dark-on-primary-container': '#FFF1EB',
+        'dark-secondary': '#80D5CB',
+        'dark-on-secondary': '#003733',
+        'dark-secondary-container': '#007068',
+        'dark-on-secondary-container': '#9AF0E5',
+        'dark-tertiary': '#9FCAFF',
+        'dark-on-tertiary': '#003259',
+        'dark-tertiary-container': '#0072C0',
+        'dark-on-tertiary-container': '#EEF3FF',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#131411',
+        'dark-on-background': '#E5E2DD',
+        'dark-surface': '#131411',
+        'dark-surface-dim': '#131411',
+        'dark-surface-bright': '#393936',
+        'dark-surface-container-lowest': '#0E0E0C',
+        'dark-surface-container-low': '#1C1C19',
+        'dark-surface-container': '#20201D',
+        'dark-surface-container-high': '#2A2A27',
+        'dark-surface-container-highest': '#353532',
+        'dark-on-surface': '#E5E2DD',
+        'dark-surface-variant': '#564338',
+        'dark-on-surface-variant': '#DDC1B3',
+        'dark-outline': '#A48C7F',
+        'dark-outline-variant': '#564338',
+        'dark-inverse-surface': '#E5E2DD',
+        'dark-inverse-on-surface': '#31302D',
+        'dark-inverse-primary': '#9B4500',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Fraunces"', 'sans-serif'],
+        'headline': ['"Fraunces"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=JetBrains+Mono:wght@500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between relative pb-[88px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Header -->
+    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex flex-col gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">Panel Ide</h1>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+            Hubungkan pernyataan yang diyakini dengan pertanyaan
+          </p>
+        </div>
+
+        <!-- Compact Pill Toggle: Split | Graph -->
+        <div role="group" aria-label="Mode tampilan" class="inline-flex items-center p-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant shrink-0">
+          <button type="button" data-tab="split" aria-pressed="true" class="ide-tab px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm transition-colors duration-state-change ease-state-change">Split</button>
+          <button type="button" data-tab="graph" aria-pressed="false" class="ide-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change ease-state-change">Graph</button>
+        </div>
+      </div>
+
+      <!-- Compact Filter Pills -->
+      <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter catatan">
+        <button type="button" data-filter="semua" aria-pressed="true" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Semua</button>
+        <button type="button" data-filter="terbuka" aria-pressed="false" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Terbuka</button>
+        <button type="button" data-filter="tanpa-tautan" aria-pressed="false" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Tanpa Tautan</button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="px-page-margin flex flex-col gap-gutter-md flex-1">
+
+      <!-- Panel: Split View (50% Pernyataan | 50% Pertanyaan) -->
+      <section id="panel-split" class="ide-panel relative flex-1">
+        <!-- Center Vertical Divider with Drag Handle -->
+        <div class="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 flex flex-col items-center justify-center z-10" aria-hidden="true">
+          <div class="w-px h-full bg-light-outline-variant"></div>
+          <div class="absolute top-1/2 -translate-y-1/2 w-3 h-7 rounded-full bg-light-surface-container-lowest border border-light-outline-variant flex flex-col items-center justify-center gap-gutter-xs">
+            <span class="w-1 h-1 rounded-full bg-light-outline"></span>
+            <span class="w-1 h-1 rounded-full bg-light-outline"></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-start relative z-20">
+          <!-- LEFT COLUMN: PERNYATAAN (S) -->
+          <div class="flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs pb-gutter-xs">
+              <div class="flex items-center gap-gutter-xs">
+                <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERNYATAAN (S)</h2>
+                <span data-design-text-token="label-sm" class="px-gutter-xs py-0 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">2</span>
+              </div>
+              <button type="button" aria-label="Tambah Pernyataan" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-secondary text-light-on-secondary hover:bg-light-secondary-container hover:text-light-on-secondary-container transition-colors duration-state-change ease-state-change shrink-0">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+              </button>
+            </header>
+
+            <!-- Card S-0100 (ACTIVE / SELECTED) -->
+            <article id="card-S-0100" data-statement="S-0100" data-status="terkait" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border-2 border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm cursor-pointer">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">S-0100</span>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary">
+                  <span class="w-2 h-2 rounded-full bg-light-secondary"></span>
+                  <span>Tinggi</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Sistem map memiliki mekanik luck</h3>
+              <footer class="pt-gutter-xs">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">link</span>
+                  <span>2 Pertanyaan</span>
+                </span>
+              </footer>
+            </article>
+
+            <!-- Card S-0101 (Default) -->
+            <article id="card-S-0101" data-statement="S-0101" data-status="tanpa-tautan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="split-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm cursor-pointer">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">S-0101</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Sedang</span>
+              </div>
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Python butuh tipe data yang jelas</h3>
+              <footer class="pt-gutter-xs">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm tabular-nums">
+                  <span class="material-symbols-outlined text-[13px]" aria-hidden="true">link</span>
+                  <span>0 Pertanyaan</span>
+                </span>
+              </footer>
+            </article>
+          </div>
+
+          <!-- RIGHT COLUMN: PERTANYAAN (Q) -->
+          <div class="flex flex-col gap-gutter-sm">
+            <header class="flex items-center justify-between gap-gutter-xs pb-gutter-xs">
+              <div class="flex items-center gap-gutter-xs">
+                <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERTANYAAN (Q)</h2>
+                <span data-design-text-token="label-sm" class="px-gutter-xs py-0 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">3</span>
+              </div>
+              <button type="button" aria-label="Tambah Pertanyaan" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+              </button>
+            </header>
+
+            <!-- Card Q-0100 (HIGHLIGHTED / LINKED) -->
+            <article id="card-Q-0100" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">Q-0100</span>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary">
+                  <span class="w-2 h-2 rounded-full bg-light-primary"></span>
+                  <span>Terbuka</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Map-nya mau seperti apa? Tema apa yang cocok?</h3>
+              <footer class="pt-gutter-xs">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-secondary font-mono text-mono-sm">
+                  <span class="material-symbols-outlined text-[12px]" aria-hidden="true">arrow_back</span>
+                  <span>S-0100</span>
+                </span>
+              </footer>
+            </article>
+
+            <!-- Card Q-0101 (HIGHLIGHTED / LINKED) -->
+            <article id="card-Q-0101" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">Q-0101</span>
+                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary">
+                  <span class="w-2 h-2 rounded-full bg-light-primary"></span>
+                  <span>Terbuka</span>
+                </span>
+              </div>
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Apakah luck bisa dihilangkan dengan item?</h3>
+              <footer class="pt-gutter-xs">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-secondary font-mono text-mono-sm">
+                  <span class="material-symbols-outlined text-[12px]" aria-hidden="true">arrow_back</span>
+                  <span>S-0100</span>
+                </span>
+              </footer>
+            </article>
+
+            <!-- Card Q-0001 (Slightly muted) -->
+            <article id="card-Q-0001" data-linked-to="none" data-status="tanpa-tautan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="split-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-gutter-xs">
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Q-0001</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Terbuka</span>
+              </div>
+              <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Perang apa yang dipelajari hari ini?</h3>
+              <footer class="pt-gutter-xs">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-surface-container border border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+                  <span class="material-symbols-outlined text-[12px]" aria-hidden="true">arrow_back</span>
+                  <span>Entri Pagi</span>
+                </span>
+              </footer>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel: Graph View (Hidden by default) -->
+      <section id="panel-graph" class="ide-panel hidden flex flex-col gap-gutter-md">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Peta Relasi Catatan</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Ketuk node untuk buka</span>
+          </header>
+
+          <svg viewBox="0 0 320 220" class="w-full rounded-md bg-light-surface-container-low border border-light-outline-variant" role="img" aria-label="Graf relasi pertanyaan dan pernyataan">
+            <!-- Edges -->
+            <line x1="160" y1="60" x2="75" y2="155" stroke="#897267" stroke-width="1.5"></line>
+            <line x1="160" y1="60" x2="245" y2="155" stroke="#897267" stroke-width="1.5"></line>
+            <line x1="75" y1="155" x2="245" y2="155" stroke="#DDC1B3" stroke-width="1.5" stroke-dasharray="4 3"></line>
+
+            <!-- S-0100 Node (Circle - Teal) -->
+            <g class="cursor-pointer">
+              <circle cx="160" cy="60" r="22" fill="#006A63"></circle>
+              <text x="160" y="64" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">S-0100</text>
+              <text x="160" y="96" text-anchor="middle" fill="#1C1C19" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600">Mekanik Luck</text>
+            </g>
+
+            <!-- Q-0100 Node (Rounded Rect - Amber) -->
+            <g class="cursor-pointer">
+              <rect x="47" y="135" width="56" height="34" rx="8" fill="#903F00"></rect>
+              <text x="75" y="156" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">Q-0100</text>
+              <text x="75" y="184" text-anchor="middle" fill="#1C1C19" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Tema Map</text>
+            </g>
+
+            <!-- Q-0101 Node (Rounded Rect - Amber) -->
+            <g class="cursor-pointer">
+              <rect x="217" y="135" width="56" height="34" rx="8" fill="#903F00"></rect>
+              <text x="245" y="156" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono, monospace" font-size="10">Q-0101</text>
+              <text x="245" y="184" text-anchor="middle" fill="#1C1C19" font-family="Plus Jakarta Sans, sans-serif" font-size="10">Item Hapus Luck</text>
+            </g>
+          </svg>
+
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-secondary">● Pernyataan (S-NNNN)</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary">■ Pertanyaan (Q-NNNN)</span>
+          </div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm py-gutter-sm z-30">
+      <ul class="grid grid-cols-5 items-center">
+        <li>
+          <a href="../beranda/Beranda.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Beranda</span>
+          </a>
+        </li>
+        <li>
+          <a href="../checkpoint/Checkpoint.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Sesi</span>
+          </a>
+        </li>
+        <li>
+          <a href="../skill-tree/SkillTree.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_tree</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Skill</span>
+          </a>
+        </li>
+        <li>
+          <a href="#ide" aria-current="page" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-primary">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">hub</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Ide</span>
+          </a>
+        </li>
+        <li>
+          <a href="../riwayat/Riwayat.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Riwayat</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const tabs = document.querySelectorAll('.ide-tab');
+      const panels = document.querySelectorAll('.ide-panel');
+      const filterPills = document.querySelectorAll('.filter-pill');
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const target = tab.dataset.tab;
+          tabs.forEach((t) => {
+            const active = t === tab;
+            t.setAttribute('aria-pressed', String(active));
+            t.className = active
+              ? 'ide-tab px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm transition-colors duration-state-change ease-state-change'
+              : 'ide-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change ease-state-change';
+          });
+          panels.forEach((p) => {
+            if (p.id === `panel-${target}`) {
+              p.classList.remove('hidden');
+            } else {
+              p.classList.add('hidden');
+            }
+          });
+        });
+      });
+
+      filterPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const filter = pill.dataset.filter;
+          filterPills.forEach((p) => {
+            const active = p === pill;
+            p.setAttribute('aria-pressed', String(active));
+            p.className = active
+              ? 'filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm'
+              : 'filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm';
+          });
+          document.querySelectorAll('.split-card').forEach((card) => {
+            if (filter === 'semua') {
+              card.classList.remove('hidden');
+            } else if (filter === 'terbuka') {
+              card.classList.toggle('hidden', card.dataset.status !== 'terbuka' && card.dataset.status !== 'terkait');
+            } else if (filter === 'tanpa-tautan') {
+              card.classList.toggle('hidden', card.dataset.status !== 'tanpa-tautan');
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>
