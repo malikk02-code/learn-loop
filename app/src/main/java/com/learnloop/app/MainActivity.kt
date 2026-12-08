@@ -212,7 +212,8 @@ private fun HomeScreen(
     onNavigate: (String) -> Unit
 ) {
     val date = LocalDate.now().toString()
-    val mission = remember(refresh) { repository.recommendedMission() }
+    val recommendation = remember(refresh) { repository.missionRecommendation() }
+    val mission = recommendation?.mission
     val streak = remember(refresh) { repository.streak() }
     val checkpointStatuses = remember(refresh, date) {
         sessions.associateWith { repository.checkpointStatus(date, it) }
@@ -265,6 +266,11 @@ private fun HomeScreen(
                 if (mission == null) {
                     Text("Semua misi contoh selesai. Kamu bisa terus mencatat hal baru.")
                 } else {
+                    Text(
+                        "REKOMENDASI OFFLINE",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.secondary
+                    )
                     val missionId = frontmatterValue(mission.content, "id")
                     Text(
                         listOfNotNull(
@@ -275,6 +281,11 @@ private fun HomeScreen(
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Text(missionTitle(mission.content))
+                    Text(
+                        recommendation?.reason.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Spacer(Modifier.height(8.dp))
                     Button(onClick = { onNavigate("Skill") }) { Text("Mulai misi") }
                 }
@@ -584,6 +595,10 @@ private fun IdeasScreen(repository: VaultRepository, refresh: Int, onChanged: ()
             onSaveTags = { tags ->
                 repository.saveTags(file.path, tags)
                 onChanged()
+            },
+            onSaveMarkdown = { content ->
+                repository.updateMarkdown(file.path, content)
+                onChanged()
             }
         )
     }
@@ -826,9 +841,10 @@ private fun SettingsScreen(
         Spacer(Modifier.height(12.dp))
         Text("Vault Markdown", style = MaterialTheme.typography.titleMedium)
         Text(repository.vaultDescription())
+        Text("Untuk sinkronisasi lintas perangkat, pilih folder cloud yang sama di setiap perangkat. LearnLoop menulis file Markdown langsung ke folder tersebut; sinkronisasi dan konflik ditangani oleh penyedia folder cloud.")
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onChooseVault) { Text("Pilih folder vault") }
+            OutlinedButton(onClick = onChooseVault) { Text("Pilih folder cloud") }
             OutlinedButton(onClick = {
                 importPicker.launch(arrayOf("text/markdown", "text/plain"))
             }) { Text("Impor .md") }

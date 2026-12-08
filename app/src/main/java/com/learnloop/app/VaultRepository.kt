@@ -40,6 +40,17 @@ data class GraphNode(
 
 data class GraphEdge(val source: String, val target: String)
 
+data class MissionRecommendation(val mission: MarkdownFile, val reason: String)
+
+private data class ScoredMission(
+    val score: Int,
+    val mission: MarkdownFile,
+    val goalMatches: Int,
+    val recentMatches: Int,
+    val questionMatches: Int,
+    val duration: Int
+)
+
 class VaultRepository(private val context: Context) {
     private val preferences = context.getSharedPreferences("learnloop", Context.MODE_PRIVATE)
     private val internalRoot = File(context.filesDir, "LearnLoop")
@@ -96,8 +107,11 @@ dibuat: ${LocalDate.now()}
         preferences.edit().putBoolean("session_$session", active).apply()
     }
 
-    fun vaultDescription(): String =
-        if (selectedTreeUri() == null) "Penyimpanan lokal aplikasi" else "Folder vault pilihan"
+    fun vaultDescription(): String {
+        val uri = selectedTreeUri() ?: return "Penyimpanan lokal aplikasi"
+        val folderName = DocumentFile.fromTreeUri(context, uri)?.name
+        return folderName?.let { "Vault eksternal: $it" } ?: "Folder vault pilihan"
+    }
 
     fun setVaultTree(uri: Uri) {
         context.contentResolver.takePersistableUriPermission(
@@ -247,6 +261,16 @@ dibuat: ${LocalDate.now()}
 
     fun markdownFile(path: String): MarkdownFile? =
         allMarkdownFiles().firstOrNull { it.path == path }
+
+    fun updateMarkdown(path: String, content: String) {
+        require(path.endsWith(".md", ignoreCase = true)) { "Pilih file Markdown yang valid." }
+        require(path.split('/').none { it.isBlank() || it == "." || it == ".." }) {
+            "Lokasi catatan tidak valid."
+        }
+        require('\\' !in path) { "Lokasi catatan tidak valid." }
+        if (read(path) == null) error("Catatan tidak ditemukan.")
+        write(path, content)
+    }
 
     fun saveTags(path: String, rawTags: String) {
         val content = read(path) ?: error("Catatan tidak ditemukan.")
@@ -500,7 +524,9 @@ $body
     fun skillNodes(): List<MarkdownFile> = listAllMarkdown("skill-tree")
         .sortedBy { frontmatterValue(it.content, "level")?.toIntOrNull() ?: Int.MAX_VALUE }
 
-    fun recommendedMission(): MarkdownFile? {
+    fun recommendedMission(): MarkdownFile? = missionRecommendation()?.mission
+
+    fun missionRecommendation(): MissionRecommendation? {
         val unfinished = missions().filter { frontmatterValue(it.content, "status") != "selesai" }
         val nextEmptyCheckpoint = listAllMarkdown("harian")
             .filter { frontmatterValue(it.content, "status") in setOf("kosong", "selesai") }
@@ -517,10 +543,13 @@ $body
         if (nextEmptyCheckpoint?.let { frontmatterValue(it.content, "status") } == "kosong") {
             unfinished.firstOrNull {
                 frontmatterValue(it.content, "durasi_menit")?.toIntOrNull() == 2
-            }?.let { return it }
+            }?.let {
+                return MissionRecommendation(it, "Misi 2 menit dipilih agar mudah memulai kembali.")
+            }
         }
 
-        overdueQuestions().filter { it.id.isNotBlank() }.forEach { question ->
+        val openQuestions = overdueQuestions().filter { it.id.isNotBlank() }
+        openQuestions.forEach { question ->
             val name = "M-${question.id}-pertanyaan-terbuka"
             val path = "misi/$name.md"
             writeIfMissing(
@@ -544,13 +573,42 @@ Cari satu sumber yang membantu menjawab [[${question.path.substringAfterLast('/'
             )
         }
         val available = missions().filter { frontmatterValue(it.content, "status") != "selesai" }
-        val feelingConfused = entries().take(5).any { it.body.contains("bingung", ignoreCase = true) }
-        if (feelingConfused) {
-            return available.minByOrNull {
-                frontmatterValue(it.content, "durasi_menit")?.toIntOrNull() ?: Int.MAX_VALUE
-            }
+        if (available.isEmpty()) return null
+
+        val recentEntries = entries().take(7)
+        val goalTerms = recommendationTerms(goal())
+        val recentTerms = recommendationTerms(
+            recentEntries.joinToString(" ") { "${it.title} ${it.body}" }
+        )
+        val questionTerms = recommendationTerms(openQuestions.joinToString(" ") { it.title })
+        val feelingConfused = recentEntries.any { it.body.contains("bingung", ignoreCase = true) }
+        val scored = available.map { mission ->
+            val missionTerms = recommendationTerms("${mission.name} ${mission.content}")
+            val goalMatches = missionTerms.intersect(goalTerms).size
+            val recentMatches = missionTerms.intersect(recentTerms).size
+            val questionMatches = missionTerms.intersect(questionTerms).size
+            val duration = frontmatterValue(mission.content, "durasi_menit")?.toIntOrNull() ?: 10
+            var score = goalMatches * 5 + recentMatches * 2 + questionMatches * 8
+            score += (10 - duration.coerceIn(2, 10))
+            if (feelingConfused && duration <= 5) score += 12
+            ScoredMission(score, mission, goalMatches, recentMatches, questionMatches, duration)
         }
-        return available.firstOrNull()
+        val selected = scored.maxWithOrNull(
+            compareBy<ScoredMission> { it.score }
+                .thenByDescending { it.mission.path }
+        ) ?: return null
+        val reason = when {
+            selected.questionMatches > 0 ->
+                "Berkaitan dengan pertanyaan yang masih terbuka."
+            selected.goalMatches > 0 && selected.recentMatches > 0 ->
+                "Selaras dengan tujuan dan catatan belajarmu."
+            feelingConfused && selected.duration <= 5 ->
+                "Misi singkat diprioritaskan karena ada catatan tentang kebingungan."
+            selected.recentMatches > 0 -> "Berkaitan dengan hal yang baru kamu pelajari."
+            selected.goalMatches > 0 -> "Selaras dengan tujuan belajarmu."
+            else -> "Dipilih dari misi singkat yang belum selesai."
+        }
+        return MissionRecommendation(selected.mission, reason)
     }
 
     fun completeMission(path: String) {
@@ -1048,6 +1106,20 @@ Pelajari satu hal kecil dan tuliskan dengan kata-katamu sendiri.
 
     private fun selectedTreeUri(): Uri? =
         preferences.getString("vault_tree_uri", null)?.let(Uri::parse)
+
+    private fun recommendationTerms(text: String): Set<String> {
+        val stopWords = setOf(
+            "dan", "atau", "yang", "untuk", "dengan", "dari", "pada", "dalam",
+            "tentang", "satu", "apa", "saya", "aku", "ingin", "bisa", "buat",
+            "cari", "tulis", "baca", "belajar", "misi", "mikro", "ini", "itu"
+        )
+        val shortTerms = setOf("ai", "ml", "llm", "ui", "ux", "sql")
+        return Regex("[\\p{L}\\p{N}]+")
+            .findAll(text.lowercase(Locale.ROOT))
+            .map { it.value }
+            .filter { (it.length >= 3 || it in shortTerms) && it !in stopWords }
+            .toSet()
+    }
 
     private val categories =
         listOf("belajar", "kesehatan", "kebiasaan", "proyek", "sosial", "lainnya")
