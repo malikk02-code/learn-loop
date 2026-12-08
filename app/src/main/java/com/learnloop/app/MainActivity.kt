@@ -204,7 +204,10 @@ private fun LearnLoopApp(
                                 }
                             },
                             refresh = refresh,
-                            onChanged = { refresh++ },
+                            onChanged = {
+                                goal = repository.goal()
+                                refresh++
+                            },
                             onBack = { selectedTab = "Beranda" }
                         )
                     }

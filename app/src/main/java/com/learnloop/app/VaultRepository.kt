@@ -159,6 +159,13 @@ dibuat: ${LocalDate.now()}
         } ?: "catatan.md"
         require(name.endsWith(".md", ignoreCase = true)) { "Pilih file dengan ekstensi .md." }
         val type = frontmatterValue(content, "tipe")
+        val importedGoal = if (type == "tujuan") {
+            frontmatterValue(content, "judul")
+                ?: Regex("(?m)^#\\s+(.+)$").find(content)?.groupValues?.get(1)
+                ?: error("File tujuan harus memiliki judul di YAML `judul:` atau heading `#`.")
+        } else {
+            null
+        }
         val directory = when (type) {
             "entri" -> "entri"
             "pertanyaan" -> "pertanyaan"
@@ -180,6 +187,9 @@ dibuat: ${LocalDate.now()}
             suffix++
         }
         write(target, content)
+        importedGoal?.let {
+            preferences.edit().putString("goal", it.trim()).apply()
+        }
         return target
     }
 
@@ -743,6 +753,26 @@ $entryLinks
 
     private fun seedDefaults() {
         val templates = mapOf(
+            "_templates/tujuan.md" to """---
+tipe: tujuan
+judul: Menjadi AI Engineer
+identitas: "Saya adalah orang yang belajar sedikit setiap hari."
+dibuat: ${LocalDate.now()}
+jam_konsisten: "21:00"
+checkpoint_aktif: [pagi, siang, malam]
+---
+# Menjadi AI Engineer
+
+## Alasan
+-
+
+## Gambaran tujuan
+- Hal yang ingin saya capai:
+- Kemampuan yang ingin saya bangun:
+
+## Skill tree
+- [[level-0-fondasi-diri]]
+""",
             "_templates/checkpoint.md" to """---
 tipe: checkpoint
 tanggal: {{tanggal}}
