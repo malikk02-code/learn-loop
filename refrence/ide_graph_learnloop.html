@@ -153,27 +153,13 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-surface flex flex-col justify-between relative pb-[88px]" data-stitch-vh="min-h-[884px]===min-h-screen">
 
     <!-- Top App Header -->
-    <header class="px-page-margin pt-gutter-lg pb-gutter-sm flex flex-col gap-gutter-md">
-      <div class="flex items-start justify-between gap-gutter-sm">
-        <div class="flex flex-col gap-gutter-xs">
-          <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">Panel Ide</h1>
-          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-            Hubungkan pernyataan yang diyakini dengan pertanyaan
-          </p>
-        </div>
+    <header class="px-page-margin pt-gutter-lg pb-gutter-md flex items-center justify-between gap-gutter-sm">
+      <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface text-balance">Panel Ide</h1>
 
-        <!-- Compact Pill Toggle: Split | Graph -->
-        <div role="group" aria-label="Mode tampilan" class="inline-flex items-center p-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant shrink-0">
-          <button type="button" data-tab="split" aria-pressed="true" class="ide-tab px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm transition-colors duration-state-change ease-state-change">Split</button>
-          <button type="button" data-tab="graph" aria-pressed="false" class="ide-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change ease-state-change">Graph</button>
-        </div>
-      </div>
-
-      <!-- Compact Filter Pills -->
-      <div class="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Filter catatan">
-        <button type="button" data-filter="semua" aria-pressed="true" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm">Semua</button>
-        <button type="button" data-filter="terbuka" aria-pressed="false" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Terbuka</button>
-        <button type="button" data-filter="tanpa-tautan" aria-pressed="false" class="filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm">Tanpa Tautan</button>
+      <!-- Compact Pill Toggle: Split | Graph -->
+      <div role="group" aria-label="Mode tampilan" class="inline-flex items-center p-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant shrink-0">
+        <button type="button" data-tab="split" aria-pressed="true" class="ide-tab px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-sm transition-colors duration-state-change ease-state-change">Split</button>
+        <button type="button" data-tab="graph" aria-pressed="false" class="ide-tab px-gutter-md py-gutter-xs rounded-full text-light-on-surface-variant font-label text-label-sm transition-colors duration-state-change ease-state-change">Graph</button>
       </div>
     </header>
 
@@ -195,24 +181,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- LEFT COLUMN: PERNYATAAN (S) -->
           <div class="flex flex-col gap-gutter-sm">
             <header class="flex items-center justify-between gap-gutter-xs pb-gutter-xs">
-              <div class="flex items-center gap-gutter-xs">
-                <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERNYATAAN (S)</h2>
-                <span data-design-text-token="label-sm" class="px-gutter-xs py-0 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">2</span>
-              </div>
+              <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERNYATAAN (S)</h2>
               <button type="button" aria-label="Tambah Pernyataan" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-secondary text-light-on-secondary hover:bg-light-secondary-container hover:text-light-on-secondary-container transition-colors duration-state-change ease-state-change shrink-0">
                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
               </button>
             </header>
 
             <!-- Card S-0100 (ACTIVE / SELECTED) -->
-            <article id="card-S-0100" data-statement="S-0100" data-status="terkait" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border-2 border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm cursor-pointer">
-              <div class="flex items-center justify-between gap-gutter-xs">
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">S-0100</span>
-                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-secondary">
-                  <span class="w-2 h-2 rounded-full bg-light-secondary"></span>
-                  <span>Tinggi</span>
-                </span>
-              </div>
+            <article id="card-S-0100" data-statement="S-0100" data-status="terkait" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-secondary-container/25 border-2 border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm cursor-pointer">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-secondary tabular-nums">S-0100</span>
               <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Sistem map memiliki mekanik luck</h3>
               <footer class="pt-gutter-xs">
                 <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm tabular-nums">
@@ -224,10 +201,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
             <!-- Card S-0101 (Default) -->
             <article id="card-S-0101" data-statement="S-0101" data-status="tanpa-tautan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="split-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm cursor-pointer">
-              <div class="flex items-center justify-between gap-gutter-xs">
-                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">S-0101</span>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Sedang</span>
-              </div>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">S-0101</span>
               <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Python butuh tipe data yang jelas</h3>
               <footer class="pt-gutter-xs">
                 <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm tabular-nums">
@@ -241,23 +215,17 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <!-- RIGHT COLUMN: PERTANYAAN (Q) -->
           <div class="flex flex-col gap-gutter-sm">
             <header class="flex items-center justify-between gap-gutter-xs pb-gutter-xs">
-              <div class="flex items-center gap-gutter-xs">
-                <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERTANYAAN (Q)</h2>
-                <span data-design-text-token="label-sm" class="px-gutter-xs py-0 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm tabular-nums">3</span>
-              </div>
+              <h2 data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant tracking-wide">PERTANYAAN (Q)</h2>
               <button type="button" aria-label="Tambah Pertanyaan" class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change ease-state-change shrink-0">
                 <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
               </button>
             </header>
 
             <!-- Card Q-0100 (HIGHLIGHTED / LINKED) -->
-            <article id="card-Q-0100" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <article id="card-Q-0100" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-secondary-container/25 border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
               <div class="flex items-center justify-between gap-gutter-xs">
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">Q-0100</span>
-                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary">
-                  <span class="w-2 h-2 rounded-full bg-light-primary"></span>
-                  <span>Terbuka</span>
-                </span>
+                <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
               </div>
               <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Map-nya mau seperti apa? Tema apa yang cocok?</h3>
               <footer class="pt-gutter-xs">
@@ -269,13 +237,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </article>
 
             <!-- Card Q-0101 (HIGHLIGHTED / LINKED) -->
-            <article id="card-Q-0101" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-surface-container-low border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <article id="card-Q-0101" data-linked-to="S-0100" data-status="terbuka" data-component-id="card-highlighted" data-component-type="card" data-component-variant="filled" class="split-card bg-light-secondary-container/25 border border-light-secondary rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
               <div class="flex items-center justify-between gap-gutter-xs">
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-primary tabular-nums">Q-0101</span>
-                <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-primary">
-                  <span class="w-2 h-2 rounded-full bg-light-primary"></span>
-                  <span>Terbuka</span>
-                </span>
+                <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
               </div>
               <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Apakah luck bisa dihilangkan dengan item?</h3>
               <footer class="pt-gutter-xs">
@@ -286,11 +251,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </footer>
             </article>
 
-            <!-- Card Q-0001 (Slightly muted) -->
-            <article id="card-Q-0001" data-linked-to="none" data-status="tanpa-tautan" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="split-card bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+            <!-- Card Q-0001 (Muted) -->
+            <article id="card-Q-0001" data-linked-to="none" data-status="tanpa-tautan" data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="split-card bg-light-surface-container-low border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
               <div class="flex items-center justify-between gap-gutter-xs">
                 <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">Q-0001</span>
-                <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Terbuka</span>
+                <span class="w-2 h-2 rounded-full bg-light-primary shrink-0" aria-hidden="true"></span>
               </div>
               <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface text-balance">Perang apa yang dipelajari hari ini?</h3>
               <footer class="pt-gutter-xs">
@@ -349,9 +314,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
     </main>
 
-    <!-- Bottom Navigation Bar -->
-    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-sm py-gutter-sm z-30">
-      <ul class="grid grid-cols-5 items-center">
+    <!-- 2-Tab Bottom Navigation Bar (Beranda | Ide) -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-light-surface-container-lowest border-t border-light-outline-variant px-gutter-lg py-gutter-sm z-30">
+      <ul class="grid grid-cols-2 items-center">
         <li>
           <a href="../beranda/Beranda.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
             <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
@@ -359,27 +324,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           </a>
         </li>
         <li>
-          <a href="../checkpoint/Checkpoint.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">check_circle</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Sesi</span>
-          </a>
-        </li>
-        <li>
-          <a href="../skill-tree/SkillTree.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">account_tree</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Skill</span>
-          </a>
-        </li>
-        <li>
           <a href="#ide" aria-current="page" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-primary">
             <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">hub</span>
             <span data-design-text-token="label-sm" class="font-label text-label-sm">Ide</span>
-          </a>
-        </li>
-        <li>
-          <a href="../riwayat/Riwayat.html" class="flex flex-col items-center justify-center gap-0 py-gutter-xs text-light-on-surface-variant hover:text-light-on-surface">
-            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">calendar_month</span>
-            <span data-design-text-token="label-sm" class="font-label text-label-sm">Riwayat</span>
           </a>
         </li>
       </ul>
@@ -391,7 +338,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     (function () {
       const tabs = document.querySelectorAll('.ide-tab');
       const panels = document.querySelectorAll('.ide-panel');
-      const filterPills = document.querySelectorAll('.filter-pill');
 
       tabs.forEach((tab) => {
         tab.addEventListener('click', () => {
@@ -408,28 +354,6 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               p.classList.remove('hidden');
             } else {
               p.classList.add('hidden');
-            }
-          });
-        });
-      });
-
-      filterPills.forEach((pill) => {
-        pill.addEventListener('click', () => {
-          const filter = pill.dataset.filter;
-          filterPills.forEach((p) => {
-            const active = p === pill;
-            p.setAttribute('aria-pressed', String(active));
-            p.className = active
-              ? 'filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm'
-              : 'filter-pill px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-sm';
-          });
-          document.querySelectorAll('.split-card').forEach((card) => {
-            if (filter === 'semua') {
-              card.classList.remove('hidden');
-            } else if (filter === 'terbuka') {
-              card.classList.toggle('hidden', card.dataset.status !== 'terbuka' && card.dataset.status !== 'terkait');
-            } else if (filter === 'tanpa-tautan') {
-              card.classList.toggle('hidden', card.dataset.status !== 'tanpa-tautan');
             }
           });
         });
